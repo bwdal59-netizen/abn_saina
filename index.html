@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ابن سينا للأدوية | مستودع الصيدليات</title>
+    
+    <!-- ألوان شريط الحالة وإعدادات PWA للجوال -->
+    <meta name="theme-color" content="#0d9488">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ابن سينا للأدوية">
+    <meta name="description" content="تطبيق مستودع ابن سينا للأدوية لطلبات الصيدليات وعروض البونص الشهرية">
+
+    <!-- رابط أيقونة افتراضية (سيتم تحديثها ديناميكياً عبر JS لضمان التوافق مع PWA) -->
+    <link rel="icon" id="favicon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230d9488'/><path d='M50 22v56M22 50h56' stroke='white' stroke-width='14' stroke-linecap='round'/></svg>">
+    <link rel="apple-touch-icon" id="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230d9488'/><path d='M50 22v56M22 50h56' stroke='white' stroke-width='14' stroke-linecap='round'/></svg>">
+
+    <!-- خط Tajawal العربي العصري -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <!-- مكتبة Tailwind CSS للتصميم المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        ocean: {
+                            500: '#0284c7',
+                            600: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- أيقونات Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        /* تخصيص شريط التمرير وإخفائه في القوائم الأفقية */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* تأثير ناعم للتبديل بين الصفحات */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* ضمان ملاءمة التطبيق للهواتف */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f1f5f9;
+        }
+        .safe-bottom {
+            padding-bottom: env(safe-area-inset-bottom, 0.5rem);
+        }
+    </style>
+</head>
+<body class="font-sans text-slate-800 antialiased selection:bg-medical-100 selection:text-medical-800">
+
+    <!-- حاوية التطبيق الرئيسية (تأخذ شكل جوال على الشاشات الكبيرة وملء الشاشة على الجوال) -->
+    <div id="app" class="max-w-md mx-auto min-h-screen bg-slate-50 relative shadow-2xl flex flex-col overflow-x-hidden">
+
+        <!-- الشريط العلوي الثابت (Header) -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 py-3 flex items-center justify-between shadow-sm">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigateTo('home')">
+                <!-- شعار ابن سينا للأدوية -->
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-medical-600 to-ocean-500 flex items-center justify-center text-white shadow-md shadow-medical-500/20">
+                    <i class="fa-solid fa-staff-snake text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold text-slate-900 leading-tight">ابن سينا للأدوية</h1>
+                    <p class="text-[11px] font-medium text-medical-600 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+                        مستودع الصيدليات المعتمد
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="openQuickSearch()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-medical-50 text-slate-600 hover:text-medical-600 flex items-center justify-center transition-colors" title="بحث سريع">
+                    <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                </button>
+                <button onclick="toggleNotifications()" class="relative w-9 h-9 rounded-full bg-slate-100 hover:bg-medical-50 text-slate-600 hover:text-medical-600 flex items-center justify-center transition-colors" title="الإشعارات">
+                    <i class="fa-regular fa-bell text-base"></i>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- المحتوى الرئيسي المتغير حسب الصفحة -->
+        <main id="main-content" class="flex-1 pb-24">
+            
+            <!-- ==================== 1. شاشة الرئيسية ==================== -->
+            <section id="view-home" class="fade-in p-4 space-y-5">
+                
+                <!-- بنر ترحيبي وعروض شهرية للصيدليات -->
+                <div class="relative overflow-hidden rounded-2xl bg-gradient-to-l from-medical-700 via-medical-600 to-ocean-500 text-white p-5 shadow-lg shadow-medical-600/20">
+                    <div class="relative z-10 max-w-[78%]">
+                        <span class="inline-block bg-white/20 backdrop-blur-sm text-[11px] font-bold px-2.5 py-1 rounded-full mb-2">
+                            <i class="fa-solid fa-fire text-amber-300 ml-1"></i> عروض ديسمبر للصيدليات
+                        </span>
+                        <h2 class="text-xl font-extrabold leading-snug mb-1">بونص يصل حتى 10+2 مجاناً!</h2>
+                        <p class="text-xs text-medical-50 opacity-95 mb-3 leading-relaxed">
+                            على تشكيلة واسعة من المضادات الحيوية والفيتامينات المستوردة. توصيل سريع خلال 24 ساعة.
+                        </p>
+                        <button onclick="filterAndGoToProducts('bonus')" class="bg-white text-medical-700 hover:bg-medical-50 text-xs font-bold px-4 py-2 rounded-xl shadow-sm transition-transform active:scale-95">
+                            تصفح العروض الآن <i class="fa-solid fa-arrow-left mr-1"></i>
+                        </button>
+                    </div>
+                    <!-- خلفية زخرفية طبية -->
+                    <i class="fa-solid fa-pills text-8xl text-white/10 absolute -left-3 -bottom-4 rotate-12 pointer-events-none"></i>
+                    <div class="w-24 h-24 rounded-full bg-white/10 absolute -top-8 -left-6 pointer-events-none"></div>
+                </div>
+
+                <!-- شريط معلومات سريع للصيدلية -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm text-center">
+                        <i class="fa-solid fa-truck-fast text-medical-600 text-lg mb-1"></i>
+                        <p class="text-[11px] font-bold text-slate-700">توصيل يومي</p>
+                        <p class="text-[10px] text-slate-400">مجاني فوق 500,000 ل.س</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm text-center">
+                        <i class="fa-solid fa-gift text-amber-500 text-lg mb-1"></i>
+                        <p class="text-[11px] font-bold text-slate-700">بونص إضافي</p>
+                        <p class="text-[10px] text-slate-400">عروض أسبوعية</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm text-center">
+                        <i class="fa-solid fa-shield-halved text-ocean-500 text-lg mb-1"></i>
+                        <p class="text-[11px] font-bold text-slate-700">ضمان الأصالة</p>
+                        <p class="text-[10px] text-slate-400">شركات معتمدة</p>
+                    </div>
+                </div>
+
+                <!-- تصنيفات سريعة للأدوية -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-extrabold text-slate-800">التصنيفات السريعة</h3>
+                        <button onclick="filterAndGoToProducts('الكل')" class="text-xs font-bold text-medical-600 hover:underline">عرض الكل</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2.5" id="home-categories">
+                        <!-- يتم تعبئتها عبر JS -->
+                    </div>
+                </div>
+
+                <!-- قسم عروض البونص -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-tags text-rose-500"></i> عروض البونص المميزة
+                        </h3>
+                        <button onclick="filterAndGoToProducts('bonus')" class="text-xs font-bold text-medical-600 hover:underline">المزيد</button>
+                    </div>
+                    <div class="flex gap-3 overflow-x-auto no-scrollbar pb-2" id="home-bonus-list">
+                        <!-- يتم تعبئتها عبر JS -->
+                    </div>
+                </div>
+
+                <!-- قسم الأكثر طلباً -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-chart-line text-medical-600"></i> الأكثر طلباً من الصيدليات
+                        </h3>
+                    </div>
+                    <div class="space-y-3" id="home-popular-list">
+                        <!-- يتم تعبئتها عبر JS -->
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ==================== 2. شاشة المنتجات ==================== -->
+            <section id="view-products" class="hidden fade-in p-4 space-y-4">
+                
+                <!-- شريط البحث والفلترة -->
+                <div class="space-y-3 sticky top-[65px] z-20 bg-slate-50/95 backdrop-blur-sm pb-2 pt-1">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="product-search" oninput="renderProducts()" placeholder="ابحث بالاسم التجاري، العلمي، أو الشركة..." 
+                               class="w-full bg-white border border-slate-200 rounded-2xl py-2.5 pr-10 pl-4 text-sm focus:outline-none focus:ring-2 focus:ring-medical-500/30 focus:border-medical-500 shadow-sm transition-all">
+                    </div>
+
+                    <!-- أزرار التصنيفات الأفقية -->
+                    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="category-chips">
+                        <!-- يتم تعبئتها عبر JS -->
+                    </div>
+                </div>
+
+                <!-- عداد النتائج -->
+                <div class="flex items-center justify-between px-1">
+                    <p class="text-xs font-medium text-slate-500" id="products-count">جاري التحميل...</p>
+                    <button onclick="resetFilters()" id="reset-filter-btn" class="hidden text-xs font-bold text-rose-500 hover:underline">إلغاء الفلترة</button>
+                </div>
+
+                <!-- قائمة المنتجات -->
+                <div id="products-list" class="space-y-3">
+                    <!-- يتم تعبئتها عبر JS -->
+                </div>
+
+            </section>
+
+            <!-- ==================== 3. شاشة السلة ==================== -->
+            <section id="view-cart" class="hidden fade-in p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-extrabold text-slate-800">سلة المشتريات</h2>
+                    <button onclick="clearCart()" id="clear-cart-btn" class="text-xs font-bold text-rose-500 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-colors">
+                        <i class="fa-regular fa-trash-can ml-1"></i> إفراغ السلة
+                    </button>
+                </div>
+
+                <!-- حاوية عناصر السلة -->
+                <div id="cart-items" class="space-y-3">
+                    <!-- يتم تعبئتها عبر JS -->
+                </div>
+
+                <!-- ملخص الطلب -->
+                <div id="cart-summary" class="hidden bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
+                    <h3 class="text-sm font-extrabold text-slate-800 border-b border-slate-100 pb-2">ملخص الفاتورة</h3>
+                    
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between text-slate-600">
+                            <span>إجمالي الأصناف</span>
+                            <span id="summary-items-count" class="font-bold text-slate-800">0 عبوة</span>
+                        </div>
+                        <div class="flex justify-between text-emerald-600">
+                            <span>إجمالي البونص المجاني</span>
+                            <span id="summary-bonus-count" class="font-bold">0 عبوة مجاناً</span>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>المجموع الفرعي</span>
+                            <span id="summary-subtotal" class="font-bold text-slate-800">0 ل.س</span>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>رسوم التوصيل للصيدلية</span>
+                            <span id="summary-delivery" class="font-bold text-emerald-600">مجاني</span>
+                        </div>
+                        <div class="border-t border-dashed border-slate-200 pt-2.5 flex justify-between items-center">
+                            <span class="font-extrabold text-slate-900">الإجمالي النهائي</span>
+                            <span id="summary-total" class="text-lg font-extrabold text-medical-700">0 ل.س</span>
+                        </div>
+                    </div>
+
+                    <!-- ملاحظات الصيدلية -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظات للمستودع (اختياري)</label>
+                        <textarea id="order-notes" rows="2" placeholder="مثال: يرجى التوصيل قبل الساعة 5 مساءً..." 
+                                  class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-medical-500/30 focus:border-medical-500"></textarea>
+                    </div>
+
+                    <!-- خيارات الحجز المسبق للشحن -->
+                    <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 space-y-2.5">
+                        <p class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-truck-fast text-medical-600"></i>
+                            الحجز المسبق للشحن والتوصيل
+                        </p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="ship-city-btn" onclick="setShippingType('city')"
+                                    class="py-2 px-2 rounded-xl text-[11px] font-bold border border-medical-600 bg-medical-600 text-white transition-all flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-city"></i> ضمن المدينة
+                            </button>
+                            <button type="button" id="ship-gov-btn" onclick="setShippingType('governorate')"
+                                    class="py-2 px-2 rounded-xl text-[11px] font-bold border border-slate-200 bg-white text-slate-600 transition-all flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-map-location-dot"></i> إلى المحافظات
+                            </button>
+                        </div>
+
+                        <!-- اختيار المحافظة (يظهر عند اختيار الشحن للمحافظات) -->
+                        <div id="governorate-select-wrap" class="hidden space-y-1">
+                            <label class="block text-[11px] font-bold text-slate-600">اختر المحافظة</label>
+                            <select id="shipping-governorate" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-medical-500/30">
+                                <option value="القامشلي">القامشلي</option>
+                                <option value="الرقة">الرقة</option>
+                                <option value="دير الزور">دير الزور</option>
+                                <option value="حلب">حلب</option>
+                                <option value="دمشق">دمشق</option>
+                                <option value="حمص">حمص</option>
+                                <option value="اللاذقية">اللاذقية</option>
+                                <option value="طرطوس">طرطوس</option>
+                            </select>
+                        </div>
+
+                        <!-- تاريخ الحجز المسبق -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">موعد الشحن المفضل (حجز مسبق)</label>
+                            <input type="date" id="shipping-date" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-medical-500/30">
+                        </div>
+                    </div>
+
+                    <button onclick="submitOrder()" class="w-full bg-gradient-to-l from-medical-600 to-ocean-500 hover:from-medical-700 hover:to-ocean-600 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-medical-600/25 flex items-center justify-center gap-2 transition-transform active:scale-[0.98]">
+                        <i class="fa-solid fa-check-circle"></i>
+                        تأكيد وإرسال الطلب الآن
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==================== 4. شاشة الطلبات ==================== -->
+            <section id="view-orders" class="hidden fade-in p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-extrabold text-slate-800">سجل الطلبات والفواتير</h2>
+                    <span id="orders-count-badge" class="bg-medical-100 text-medical-700 text-xs font-bold px-2.5 py-1 rounded-full">0 طلبات</span>
+                </div>
+
+                <div id="orders-list" class="space-y-3">
+                    <!-- يتم تعبئتها عبر JS -->
+                </div>
+            </section>
+
+            <!-- ==================== 5. شاشة الحساب والتثبيت ==================== -->
+            <section id="view-profile" class="hidden fade-in p-4 space-y-4">
+                
+                <!-- بطاقة معلومات الصيدلية -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-2xl bg-medical-50 border border-medical-100 flex items-center justify-center text-medical-600 text-2xl shrink-0">
+                        <i class="fa-solid fa-clinic-medical"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <span class="inline-block bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full mb-1">حساب مستودع موثق</span>
+                        <h2 class="text-base font-extrabold text-slate-900 truncate">مستودع ابن سينا للأدوية</h2>
+                        <p class="text-xs text-slate-500">د. أحمد العلي • ترخيص: #SY-4892</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5"><i class="fa-solid fa-location-dot ml-1 text-medical-500"></i> الحسكة - المدينة - شمال الثكنة العسكرية</p>
+                    </div>
+                </div>
+
+                <!-- بطاقة تثبيت التطبيق على الجوال (PWA) -->
+                <div class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden">
+                    <div class="relative z-10 space-y-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-medical-500 flex items-center justify-center shadow-inner">
+                                <i class="fa-solid fa-mobile-screen-button text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-extrabold">ثبّت تطبيق ابن سينا على جوالك</h3>
+                                <p class="text-[11px] text-slate-300">وصول سريع، إشعارات فورية، ويعمل كتطبيق حقيقي</p>
+                            </div>
+                        </div>
+
+                        <!-- زر التثبيت التلقائي (يعمل على Android/Chrome) -->
+                        <button id="pwa-install-btn" onclick="installPWA()" class="w-full bg-medical-500 hover:bg-medical-400 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors shadow-md">
+                            <i class="fa-solid fa-download"></i>
+                            تثبيت التطبيق الآن (Add to Home Screen)
+                        </button>
+
+                        <!-- إرشادات يدوية للأجهزة المختلفة -->
+                        <div class="bg-white/10 rounded-xl p-3 text-[11px] text-slate-200 space-y-1.5">
+                            <p class="font-bold text-white flex items-center gap-1.5">
+                                <i class="fa-brands fa-apple"></i> لهواتف iPhone (Safari):
+                            </p>
+                            <p class="leading-relaxed">اضغط على زر <b>المشاركة</b> <i class="fa-solid fa-arrow-up-from-bracket mx-0.5"></i> في أسفل الشاشة ثم اختر <b>"إضافة إلى الشاشة الرئيسية"</b>.</p>
+                            <p class="font-bold text-white flex items-center gap-1.5 pt-1">
+                                <i class="fa-brands fa-android"></i> لهواتف Android (Chrome):
+                            </p>
+                            <p class="leading-relaxed">اضغط على قائمة <b>الثلاث نقاط</b> <i class="fa-solid fa-ellipsis-vertical mx-0.5"></i> أعلى المتصفح ثم اختر <b>"تثبيت التطبيق"</b>.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- قائمة الإعدادات والخدمات -->
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm divide-y divide-slate-100 overflow-hidden">
+                    <div class="p-3.5 flex items-center justify-between hover:bg-slate-50 cursor-pointer" onclick="window.open('https://wa.me/963934540377', '_blank'); showToast('جاري فتح محادثة واتساب: 0934540377', 'success')">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-brands fa-whatsapp text-lg"></i></div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-800">تواصل مع مندوب المستودع (واتساب)</p>
+                                <p class="text-[11px] text-slate-400" dir="ltr">0934540377</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-left text-slate-300 text-xs"></i>
+                    </div>
+                    <div class="p-3.5 flex items-center justify-between hover:bg-slate-50 cursor-pointer" onclick="window.open('tel:0934540377'); showToast('جاري الاتصال بمندوب المبيعات: 0934540377', 'success')">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-phone"></i></div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-800">اتصال هاتفي بمندوب المستودع</p>
+                                <p class="text-[11px] text-slate-400">متاح يومياً من 8 صباحاً حتى 8 مساءً</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-left text-slate-300 text-xs"></i>
+                    </div>
+                    <div class="p-3.5 flex items-center justify-between hover:bg-slate-50 cursor-pointer" onclick="showToast('أنت تستخدم أحدث إصدار من التطبيق (v2.4)', 'info')">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-circle-info"></i></div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-800">عن تطبيق ابن سينا</p>
+                                <p class="text-[11px] text-slate-400">الإصدار 2.4.0 (PWA Ready)</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-left text-slate-300 text-xs"></i>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- شريط التنقل السفلي الثابت (Bottom Navigation Bar) -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200/80 z-40 px-2 pt-2 safe-bottom shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+            <div class="grid grid-cols-5 gap-1">
+                <button onclick="navigateTo('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-medical-600 transition-colors">
+                    <i class="fa-solid fa-house text-lg mb-0.5"></i>
+                    <span class="text-[10px] font-bold">الرئيسية</span>
+                </button>
+                <button onclick="navigateTo('products')" data-tab="products" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-slate-600 transition-colors">
+                    <i class="fa-solid fa-capsules text-lg mb-0.5"></i>
+                    <span class="text-[10px] font-bold">المنتجات</span>
+                </button>
+                <button onclick="navigateTo('cart')" data-tab="cart" class="nav-btn relative flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-slate-600 transition-colors">
+                    <div class="relative">
+                        <i class="fa-solid fa-cart-shopping text-lg mb-0.5"></i>
+                        <span id="cart-badge" class="hidden absolute -top-1.5 -right-2.5 bg-rose-500 text-white text-[9px] font-extrabold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center ring-2 ring-white">0</span>
+                    </div>
+                    <span class="text-[10px] font-bold">السلة</span>
+                </button>
+                <button onclick="navigateTo('orders')" data-tab="orders" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-slate-600 transition-colors">
+                    <i class="fa-solid fa-clipboard-list text-lg mb-0.5"></i>
+                    <span class="text-[10px] font-bold">الطلبات</span>
+                </button>
+                <button onclick="navigateTo('profile')" data-tab="profile" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 hover:text-slate-600 transition-colors">
+                    <i class="fa-regular fa-user text-lg mb-0.5"></i>
+                    <span class="text-[10px] font-bold">حسابي</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- نافذة تفاصيل الفاتورة (Modal) -->
+        <div id="invoice-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[85vh] overflow-y-auto space-y-4 fade-in">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900" id="modal-order-id">تفاصيل الفاتورة #</h3>
+                        <p class="text-xs text-slate-400" id="modal-order-date"></p>
+                    </div>
+                    <button onclick="closeInvoiceModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="modal-invoice-body" class="space-y-3"></div>
+                <button onclick="closeInvoiceModal()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl text-sm">إغلاق</button>
+            </div>
+        </div>
+
+        <!-- نافذة الإشعارات (Modal) -->
+        <div id="notifications-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-start justify-center p-4 pt-16" onclick="if(event.target===this) toggleNotifications()">
+            <div class="bg-white w-full max-w-md rounded-2xl p-4 shadow-xl space-y-3 fade-in">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="text-sm font-extrabold text-slate-800"><i class="fa-solid fa-bell text-medical-600 ml-1"></i> إشعارات المستودع</h3>
+                    <button onclick="toggleNotifications()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="space-y-2.5 text-xs">
+                    <div class="p-2.5 bg-medical-50 rounded-xl border border-medical-100">
+                        <p class="font-bold text-medical-800">عرض بونص جديد 🔥</p>
+                        <p class="text-slate-600 mt-0.5">تم تفعيل عرض 10+2 مجاناً على دواء أموكسيسيلين 500 ملغ.</p>
+                        <span class="text-[10px] text-slate-400 mt-1 block">منذ ساعتين</span>
+                    </div>
+                    <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                        <p class="font-bold text-slate-800">تحديث حالة الطلب #INV-1042</p>
+                        <p class="text-slate-600 mt-0.5">طلبك قيد التجهيز وسيتم شحنه مع رحلة الصباح.</p>
+                        <span class="text-[10px] text-slate-400 mt-1 block">أمس</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- إشعار منبثق (Toast) -->
+        <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-bold fade-in">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+            <span id="toast-msg"></span>
+        </div>
+
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. إعداد ملف البيان (PWA Manifest) ديناميكياً ليعمل من ملف واحد
+        // ============================================================
+        (function setupPWAManifest() {
+            const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0d9488"/><path d="M256 112v288M112 256h288" stroke="#ffffff" stroke-width="68" stroke-linecap="round"/></svg>`;
+            const iconDataUrl = "data:image/svg+xml;base64," + btoa(iconSvg);
+
+            const manifest = {
+                name: "مستودع ابن سينا للأدوية",
+                short_name: "ابن سينا",
+                description: "تطبيق مستودع ابن سينا للأدوية لطلبات الصيدليات وعروض البونص",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#f8fafc",
+                theme_color: "#0d9488",
+                dir: "rtl",
+                lang: "ar",
+                icons: [
+                    { src: iconDataUrl, sizes: "192x192", type: "image/svg+xml" },
+                    { src: iconDataUrl, sizes: "512x512", type: "image/svg+xml" }
+                ]
+            };
+
+            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const manifestUrl = URL.createObjectURL(manifestBlob);
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = manifestUrl;
+            document.head.appendChild(link);
+        })();
+
+        // التقاط حدث التثبيت PWA
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const btn = document.getElementById('pwa-install-btn');
+            if (btn) btn.classList.add('animate-pulse');
+        });
+
+        async function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    showToast('تم تثبيت التطبيق بنجاح على جهازك!', 'success');
+                }
+                deferredPrompt = null;
+            } else {
+                showToast('اتبع الإرشادات أدناه لإضافة التطبيق للشاشة الرئيسية', 'info');
+            }
+        }
+
+        // ============================================================
+        // 2. البيانات الافتراضية الواقعية للأدوية والتصنيفات والطلبات
+        // ============================================================
+        let exchangeRate = 12000; // سعر الصرف المرجعي: 1$ = 12,000 ل.س
+
+        function formatSYP(amount) {
+            return Math.round(amount).toLocaleString('en-US') + ' ل.س';
+        }
+
+        // دالة لحساب سعر الصنف الحالي (للمستوردة تعتمد على سعر الصرف)
+        function getProductPrice(p) {
+            if (p.priceUsd) {
+                return Math.round(p.priceUsd * exchangeRate);
+            }
+            return p.price;
+        }
+
+        const CATEGORIES = [
+            { id: 'الكل', name: 'الكل', icon: 'fa-border-all', color: 'bg-slate-100 text-slate-600' },
+            { id: 'مضادات حيوية', name: 'مضادات حيوية', icon: 'fa-bacterium', color: 'bg-medical-50 text-medical-600' },
+            { id: 'هضمية', name: 'هضمية', icon: 'fa-capsules', color: 'bg-emerald-50 text-emerald-600' },
+            { id: 'أمراض مزمنة', name: 'أمراض مزمنة', icon: 'fa-heart-pulse', color: 'bg-rose-50 text-rose-600' },
+            { id: 'نسائية', name: 'نسائية', icon: 'fa-person-pregnant', color: 'bg-pink-50 text-pink-600' },
+            { id: 'عصبية', name: 'عصبية', icon: 'fa-brain', color: 'bg-purple-50 text-purple-600' },
+            { id: 'مسكنات', name: 'مسكنات', icon: 'fa-pills', color: 'bg-ocean-50 text-ocean-600' },
+            { id: 'فيتامينات ومستورد', name: 'فيتامينات ومستورد', icon: 'fa-star', color: 'bg-amber-50 text-amber-600' },
+            { id: 'حليب أطفال', name: 'حليب أطفال', icon: 'fa-baby', color: 'bg-sky-50 text-sky-600' }
+        ];
+
+        const PRODUCTS = [
+            // --- الأصناف الموجودة مسبقاً (لم يتم تكرار: لانتوس، كلكسان، دافلون، دوفاستون) ---
+            {
+                id: 1,
+                name: 'أوميبرازول 20 ملغ (Omeprazole)',
+                scientific: 'Omeprazole 20mg Capsule',
+                company: 'الرازي للصناعات الدوائية',
+                category: 'هضمية',
+                price: 25000,
+                bonusBuy: 10,
+                bonusFree: 2,
+                stock: 'متوفر',
+                popular: true
+            },
+            {
+                id: 2,
+                name: 'لانتوس سولوستار (Lantus SoloStar)',
+                scientific: 'Insulin Glargine 100 IU/ml',
+                company: 'Sanofi - سانوفي',
+                category: 'أمراض مزمنة',
+                price: 185000,
+                bonusBuy: 5,
+                bonusFree: 1,
+                stock: 'متوفر',
+                popular: true
+            },
+            {
+                id: 3,
+                name: 'كلكسان 4000 وحدة (Clexane 40mg)',
+                scientific: 'Enoxaparin Sodium 40mg',
+                company: 'Sanofi - سانوفي',
+                category: 'أمراض مزمنة',
+                price: 95000,
+                bonusBuy: 10,
+                bonusFree: 1,
+                stock: 'متوفر',
+                popular: true
+            },
+            {
+                id: 4,
+                name: 'دافلون 500 ملغ (Daflon 500mg)',
+                scientific: 'Micronized Purified Flavonoid',
+                company: 'Servier - سرفييه',
+                category: 'أمراض مزمنة',
+                price: 110000,
+                bonusBuy: 10,
+                bonusFree: 1,
+                stock: 'متوفر',
+                popular: false
+            },
+            {
+                id: 5,
+                name: 'دوفاستون 10 ملغ (Duphaston)',
+                scientific: 'Dydrogesterone 10mg',
+                company: 'Abbott - أبوت',
+                category: 'نسائية',
+                price: 145000,
+                bonusBuy: 10,
+                bonusFree: 1,
+                stock: 'قليل',
+                popular: false
+            },
+            {
+                id: 6,
+                name: 'كيبرا 500 ملغ (Keppra 500mg)',
+                scientific: 'Levetiracetam 500mg',
+                company: 'UCB Pharma',
+                category: 'عصبية',
+                price: 210000,
+                bonusBuy: 5,
+                bonusFree: 1,
+                stock: 'متوفر',
+                popular: false
+            },
+            {
+                id: 7,
+                name: 'أوغمنتين 1 غ (Augmentin 1g)',
+                scientific: 'Amoxicillin + Clavulanic Acid',
+                company: 'GSK - جلاكسو سميث كلاين',
+                category: 'مضادات حيوية',
+                price: 75000,
+                bonusBuy: 10,
+                bonusFree: 1,
+                stock: 'متوفر',
+                popular: false
+            },
+            {
+                id: 8,
+                name: 'سيتامول إكسترا (Cetamol Extra)',
+                scientific: 'Paracetamol 500mg + Caffeine',
+                company: 'ابن حيان للأدوية',
+                category: 'مسكنات',
+                price: 18000,
+                bonusBuy: 10,
+                bonusFree: 2,
+                stock: 'متوفر',
+                popular: false
+            },
+            {
+                id: 9,
+                name: 'أموكسيسيلين 500 ملغ كبسول',
+                scientific: 'Amoxicillin 500mg',
+                company: 'الفا فارما',
+                category: 'مضادات حيوية',
+                price: 32000,
+                bonusBuy: 10,
+                bonusFree: 2,
+                stock: 'متوفر',
+                popular: false
+            },
+            {
+                id: 10,
+                name: 'أزيثرومايسين 500 ملغ (Azithro)',
+                scientific: 'Azithromycin 500mg (3 Tabs)',
+                company: 'تاميكو',
+                category: 'مضادات حيوية',
+                price: 45000,
+                bonusBuy: 0,
+                bonusFree: 0,
+                stock: 'غير متوفر',
+                popular: false
+            },
+            // --- الأصناف الجديدة المستخرجة من الصورة (35 صنف مستورد) ---
+            { id: 11, name: 'يورو فير', scientific: 'مستورد - ابن سينا', company: 'أوروبا', origin: 'أوروبا', expiry: '08/2029', category: 'فيتامينات ومستورد', priceUsd: 3.94, bonusBuy: 10, bonusFree: 1, stock: 'متوفر', popular: false },
+            { id: 12, name: 'اومنيك 100 مل', scientific: 'مستورد - ابن سينا', company: 'هولندا / أوروبا', origin: 'هولندا / أوروبا', expiry: '10/2029', category: 'أمراض مزمنة', priceUsd: 13.29, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 13, name: 'مغنيسيوم بي 6', scientific: 'مستورد - ابن سينا', company: 'فرنسا', origin: 'فرنسا', expiry: '07/2028', category: 'فيتامينات ومستورد', priceUsd: 3.94, bonusBuy: 10, bonusFree: 1, stock: 'متوفر', popular: false },
+            { id: 14, name: 'ايميران 50 ملغ', scientific: 'مستورد - ابن سينا', company: 'ألمانيا / بريطانيا', origin: 'ألمانيا / بريطانيا', expiry: '09/2028', category: 'أمراض مزمنة', priceUsd: 7.63, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 15, name: 'يورو دي', scientific: 'مستورد - ابن سينا', company: 'أوروبا', origin: 'أوروبا', expiry: '02/2029', category: 'فيتامينات ومستورد', priceUsd: 5.41, bonusBuy: 10, bonusFree: 1, stock: 'متوفر', popular: false },
+            { id: 16, name: 'بيرفكتيل', scientific: 'مستورد - ابن سينا', company: 'بريطانيا', origin: 'بريطانيا', expiry: '03/2029', category: 'فيتامينات ومستورد', priceUsd: 7.88, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: true },
+            { id: 17, name: 'بندول كولد اند فلو الاصفر', scientific: 'مستورد - ابن سينا', company: 'بريطانيا / إيرلندا', origin: 'بريطانيا / إيرلندا', expiry: '04/2029', category: 'مسكنات', priceUsd: 2.46, bonusBuy: 10, bonusFree: 1, stock: 'متوفر', popular: false },
+            { id: 18, name: 'مونجارو 2.5 الاصلي', scientific: 'مستورد - ابن سينا', company: 'أمريكا / أوروبا', origin: 'أمريكا / أوروبا', expiry: '05/2029', category: 'أمراض مزمنة', priceUsd: 246.14, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: true },
+            { id: 19, name: 'كولد فلو 123', scientific: 'مستورد - ابن سينا', company: 'الأردن / مستورد', origin: 'الأردن / مستورد', expiry: '06/2029', category: 'مسكنات', priceUsd: 2.95, bonusBuy: 10, bonusFree: 1, stock: 'متوفر', popular: false },
+            { id: 20, name: 'بروكين 100 حبه', scientific: 'مستورد - ابن سينا', company: 'مستورد', origin: 'مستورد', expiry: '07/2029', category: 'مسكنات', priceUsd: 14.77, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 21, name: 'بروغراف 1 ملغ 50 حبه', scientific: 'مستورد - ابن سينا', company: 'إيرلندا / اليابان', origin: 'إيرلندا / اليابان', expiry: '08/2029', category: 'أمراض مزمنة', priceUsd: 11.81, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 22, name: 'ويل ومن 30 حبه', scientific: 'مستورد - ابن سينا', company: 'بريطانيا', origin: 'بريطانيا', expiry: '09/2029', category: 'نسائية', priceUsd: 7.88, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 23, name: 'مستينون 60 مل 20 حبه', scientific: 'مستورد - ابن سينا', company: 'سويسرا / أوروبا', origin: 'سويسرا / أوروبا', expiry: '10/2029', category: 'عصبية', priceUsd: 19.69, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 24, name: 'فاسلودكس 250 ملغ 5 مل', scientific: 'مستورد - ابن سينا', company: 'بريطانيا / أوروبا', origin: 'بريطانيا / أوروبا', expiry: '05/2028', category: 'أمراض مزمنة', priceUsd: 241.21, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 25, name: 'البومين 50 مل', scientific: 'مستورد - ابن سينا', company: 'أوروبا / سويسرا', origin: 'أوروبا / سويسرا', expiry: '07/2028', category: 'فيتامينات ومستورد', priceUsd: 17.72, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 26, name: 'حليب نان سويسري', scientific: 'مستورد - ابن سينا', company: 'سويسرا', origin: 'سويسرا', expiry: '09/2028', category: 'حليب أطفال', priceUsd: 71.87, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: true },
+            { id: 27, name: 'كيكوز', scientific: 'مستورد - ابن سينا', company: 'فرنسا / سويسرا', origin: 'فرنسا / سويسرا', expiry: '07/2028', category: 'حليب أطفال', priceUsd: 118.15, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 28, name: 'بيبي ليه', scientific: 'مستورد - ابن سينا', company: 'فرنسا / أوروبا', origin: 'فرنسا / أوروبا', expiry: '09/2028', category: 'حليب أطفال', priceUsd: 44.30, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 29, name: 'سيبريلاك 125 ملغ', scientific: 'مستورد - ابن سينا', company: 'مستورد', origin: 'مستورد', expiry: '04/2029', category: 'عصبية', priceUsd: 37.41, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 30, name: 'فيمارا 2.5 ملغ 30 حبه', scientific: 'مستورد - ابن سينا', company: 'سويسرا', origin: 'سويسرا', expiry: '05/2029', category: 'نسائية', priceUsd: 27.57, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 31, name: 'نور فاسك 90 حبه', scientific: 'مستورد - ابن سينا', company: 'أمريكا / أوروبا', origin: 'أمريكا / أوروبا', expiry: '07/2029', category: 'أمراض مزمنة', priceUsd: 5.91, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 32, name: 'ماشيرا هندي 100', scientific: 'مستورد - ابن سينا', company: 'الهند', origin: 'الهند', expiry: '08/2029', category: 'فيتامينات ومستورد', priceUsd: 31.51, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 33, name: 'دوفالاك', scientific: 'مستورد - ابن سينا', company: 'هولندا', origin: 'هولندا', expiry: '09/2029', category: 'هضمية', priceUsd: 3.94, bonusBuy: 10, bonusFree: 1, stock: 'متوفر', popular: false },
+            { id: 34, name: 'ايثروكس 100', scientific: 'مستورد - ابن سينا', company: 'ألمانيا', origin: 'ألمانيا', expiry: '05/2028', category: 'أمراض مزمنة', priceUsd: 2.95, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 35, name: 'ايثروكس 50', scientific: 'مستورد - ابن سينا', company: 'ألمانيا', origin: 'ألمانيا', expiry: '07/2028', category: 'أمراض مزمنة', priceUsd: 2.46, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 36, name: 'رايسك', scientific: 'مستورد - ابن سينا', company: 'باكستان', origin: 'باكستان', expiry: '09/2028', category: 'هضمية', priceUsd: 1.02, bonusBuy: 10, bonusFree: 2, stock: 'متوفر', popular: false },
+            { id: 37, name: 'ديفين بي 12', scientific: 'مستورد - ابن سينا', company: 'مستورد', origin: 'مستورد', expiry: '02/2029', category: 'فيتامينات ومستورد', priceUsd: 6.39, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 38, name: 'فيروغلوبين', scientific: 'مستورد - ابن سينا', company: 'بريطانيا', origin: 'بريطانيا', expiry: '03/2029', category: 'فيتامينات ومستورد', priceUsd: 5.91, bonusBuy: 10, bonusFree: 1, stock: 'متوفر', popular: false },
+            { id: 39, name: 'سيبروفينا لبناني', scientific: 'مستورد - ابن سينا', company: 'لبنان', origin: 'لبنان', expiry: '04/2029', category: 'مضادات حيوية', priceUsd: 2.46, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 40, name: 'ديان 35', scientific: 'مستورد - ابن سينا', company: 'ألمانيا', origin: 'ألمانيا', expiry: '08/2029', category: 'نسائية', priceUsd: 2.95, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 41, name: 'بيرفينكس 200', scientific: 'مستورد - ابن سينا', company: 'الهند', origin: 'الهند', expiry: '09/2029', category: 'فيتامينات ومستورد', priceUsd: 7.88, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 42, name: 'ياسمين', scientific: 'مستورد - ابن سينا', company: 'ألمانيا', origin: 'ألمانيا', expiry: '10/2029', category: 'نسائية', priceUsd: 4.43, bonusBuy: 0, bonusFree: 0, stock: 'متوفر', popular: false },
+            { id: 43, name: 'فوار', scientific: 'مستورد - ابن سينا', company: 'مستورد', origin: 'مستورد', expiry: '05/2028', category: 'هضمية', priceUsd: 1.47, bonusBuy: 10, bonusFree: 1, stock: 'متوفر', popular: false },
+            { id: 44, name: 'بندول اكسترا 24 حبه', scientific: 'مستورد - ابن سينا', company: 'بريطانيا / إيرلندا', origin: 'بريطانيا / إيرلندا', expiry: '07/2028', category: 'مسكنات', priceUsd: 2.21, bonusBuy: 10, bonusFree: 1, stock: 'متوفر', popular: false },
+            { id: 45, name: 'ريليف', scientific: 'مستورد - ابن سينا', company: 'الهند', origin: 'الهند', expiry: '09/2028', category: 'مسكنات', priceUsd: 0.84, bonusBuy: 10, bonusFree: 2, stock: 'متوفر', popular: false }
+        ];
+
+        // حالة التطبيق
+        let currentCategory = 'الكل';
+        let cart = {}; // { productId: quantity }
+        let shippingType = 'city'; // 'city' | 'governorate'
+
+        function setShippingType(type) {
+            shippingType = type;
+            const cityBtn = document.getElementById('ship-city-btn');
+            const govBtn = document.getElementById('ship-gov-btn');
+            const govWrap = document.getElementById('governorate-select-wrap');
+            if (type === 'city') {
+                cityBtn.className = 'py-2 px-2 rounded-xl text-[11px] font-bold border border-medical-600 bg-medical-600 text-white transition-all flex items-center justify-center gap-1';
+                govBtn.className = 'py-2 px-2 rounded-xl text-[11px] font-bold border border-slate-200 bg-white text-slate-600 transition-all flex items-center justify-center gap-1';
+                govWrap.classList.add('hidden');
+            } else {
+                govBtn.className = 'py-2 px-2 rounded-xl text-[11px] font-bold border border-medical-600 bg-medical-600 text-white transition-all flex items-center justify-center gap-1';
+                cityBtn.className = 'py-2 px-2 rounded-xl text-[11px] font-bold border border-slate-200 bg-white text-slate-600 transition-all flex items-center justify-center gap-1';
+                govWrap.classList.remove('hidden');
+            }
+        }
+        let orders = [
+            {
+                id: 'INV-1042',
+                date: '2026-12-25 | 02:15 م',
+                status: 'قيد التجهيز',
+                statusColor: 'bg-amber-100 text-amber-700',
+                total: 1200000,
+                bonusItems: 3,
+                notes: 'يرجى التأكد من تاريخ الصلاحية فوق سنتين.',
+                items: [
+                    { name: 'أوميبرازول 20 ملغ (Omeprazole)', qty: 10, bonus: 2, price: 25000 },
+                    { name: 'كلكسان 4000 وحدة (Clexane 40mg)', qty: 10, bonus: 1, price: 95000 }
+                ]
+            },
+            {
+                id: 'INV-1038',
+                date: '2026-12-21 | 10:30 ص',
+                status: 'تم التسليم',
+                statusColor: 'bg-emerald-100 text-emerald-700',
+                total: 925000,
+                bonusItems: 1,
+                notes: '',
+                items: [
+                    { name: 'لانتوس سولوستار (Lantus SoloStar)', qty: 5, bonus: 1, price: 185000 }
+                ]
+            }
+        ];
+
+        // ============================================================
+        // 3. التنقل بين الشاشات
+        // ============================================================
+        function navigateTo(tabName) {
+            // إخفاء جميع الأقسام
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            // إظهار القسم المطلوب
+            const target = document.getElementById(`view-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            // تحديث أزرار شريط التنقل السفلي
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.remove('text-slate-400');
+                    btn.classList.add('text-medical-600');
+                } else {
+                    btn.classList.remove('text-medical-600');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+
+            // التمرير للأعلى
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // إعادة رسم البيانات عند الحاجة
+            if (tabName === 'products') renderProducts();
+            if (tabName === 'cart') renderCart();
+            if (tabName === 'orders') renderOrders();
+        }
+
+        function openQuickSearch() {
+            navigateTo('products');
+            setTimeout(() => {
+                const input = document.getElementById('product-search');
+                if (input) input.focus();
+            }, 200);
+        }
+
+        function filterAndGoToProducts(category) {
+            currentCategory = category;
+            navigateTo('products');
+        }
+
+        function resetFilters() {
+            currentCategory = 'الكل';
+            document.getElementById('product-search').value = '';
+            renderProducts();
+        }
+
+        // ============================================================
+        // 4. رسم شاشة الرئيسية
+        // ============================================================
+        function renderHome() {
+            // التصنيفات السريعة (باستثناء "الكل")
+            const catContainer = document.getElementById('home-categories');
+            catContainer.innerHTML = CATEGORIES.slice(1).map(cat => `
+                <button onclick="filterAndGoToProducts('${cat.id}')" class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm hover:border-medical-200 transition-all active:scale-95 flex flex-col items-center text-center gap-2">
+                    <div class="w-11 h-11 rounded-xl ${cat.color} flex items-center justify-center text-lg">
+                        <i class="fa-solid ${cat.icon}"></i>
+                    </div>
+                    <span class="text-[11px] font-bold text-slate-700 leading-tight">${cat.name}</span>
+                </button>
+            `).join('');
+
+            // عروض البونص
+            const bonusProducts = PRODUCTS.filter(p => p.bonusBuy > 0 && p.stock !== 'غير متوفر');
+            document.getElementById('home-bonus-list').innerHTML = bonusProducts.map(p => `
+                <div class="min-w-[205px] bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm flex flex-col justify-between shrink-0">
+                    <div>
+                        <span class="inline-block bg-rose-50 text-rose-600 text-[10px] font-extrabold px-2 py-0.5 rounded-full mb-2">
+                            <i class="fa-solid fa-gift ml-0.5"></i> بونص ${p.bonusBuy}+${p.bonusFree} مجاناً
+                        </span>
+                        <h4 class="text-xs font-extrabold text-slate-800 line-clamp-1">${p.name}</h4>
+                        <p class="text-[10px] text-slate-400 truncate mt-0.5">${p.company}</p>
+                    </div>
+                    <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-50">
+                        <span class="text-sm font-extrabold text-medical-700">${formatSYP(getProductPrice(p))}</span>
+                        <button onclick="addToCart(${p.id})" class="bg-medical-600 hover:bg-medical-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl transition-transform active:scale-95">
+                            <i class="fa-solid fa-plus ml-1"></i> إضافة
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            // الأكثر طلباً
+            const popularProducts = PRODUCTS.filter(p => p.popular);
+            document.getElementById('home-popular-list').innerHTML = popularProducts.map(p => buildProductCard(p)).join('');
+        }
+
+        // ============================================================
+        // 5. بناء بطاقة المنتج ورسم قسم المنتجات
+        // ============================================================
+        function getStockBadge(stock) {
+            if (stock === 'متوفر') return `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">متوفر</span>`;
+            if (stock === 'قليل') return `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">كمية قليلة</span>`;
+            return `<span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">غير متوفر</span>`;
+        }
+
+        function buildProductCard(p) {
+            const qty = cart[p.id] || 0;
+            const isOut = p.stock === 'غير متوفر';
+            const currentPrice = getProductPrice(p);
+
+            const bonusBadge = p.bonusBuy > 0 
+                ? `<span class="text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-full">بونص ${p.bonusBuy}+${p.bonusFree}</span>` 
+                : '';
+
+            const originExpiryHtml = (p.origin || p.expiry) ? `
+                <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                    ${p.origin ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-ocean-600 bg-sky-50 px-2 py-0.5 rounded-lg border border-sky-100"><i class="fa-solid fa-globe"></i>${p.origin}</span>` : ''}
+                    ${p.expiry ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-100"><i class="fa-regular fa-calendar-check"></i>انتهاء: ${p.expiry}</span>` : ''}
+                </div>
+            ` : '';
+
+            const actionHtml = isOut
+                ? `<button disabled class="bg-slate-100 text-slate-400 text-xs font-bold px-3.5 py-2 rounded-xl cursor-not-allowed">غير متوفر</button>`
+                : qty === 0
+                    ? `<button onclick="addToCart(${p.id})" class="bg-medical-600 hover:bg-medical-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition-transform active:scale-95">
+                         <i class="fa-solid fa-cart-plus"></i> إضافة للسلة
+                       </button>`
+                    : `<div class="flex items-center gap-2 bg-medical-50 border border-medical-200 rounded-xl p-1">
+                         <button onclick="updateQty(${p.id}, -1)" class="w-7 h-7 rounded-lg bg-white text-medical-700 font-bold shadow-sm flex items-center justify-center active:scale-90">-</button>
+                         <span class="text-xs font-extrabold text-medical-800 w-5 text-center">${qty}</span>
+                         <button onclick="updateQty(${p.id}, 1)" class="w-7 h-7 rounded-lg bg-medical-600 text-white font-bold shadow-sm flex items-center justify-center active:scale-90">+</button>
+                       </div>`;
+
+            return `
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm space-y-2.5 ${isOut ? 'opacity-75' : ''}">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                ${getStockBadge(p.stock)}
+                                ${bonusBadge}
+                            </div>
+                            <h4 class="text-sm font-extrabold text-slate-900 leading-snug">${p.name}</h4>
+                            <p class="text-[11px] font-medium text-medical-600 mt-0.5">${p.scientific}</p>
+                            <p class="text-[10px] text-slate-400 mt-0.5"><i class="fa-regular fa-building ml-1"></i>${p.company}</p>
+                            ${originExpiryHtml}
+                        </div>
+                        <div class="text-left shrink-0 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100">
+                            <span class="block text-[10px] text-slate-400">سعر الصيدلي</span>
+                            <span class="text-sm font-extrabold text-slate-900">${formatSYP(currentPrice)}</span>
+                            ${p.priceUsd ? `<span class="block text-[9px] font-bold text-slate-400 mt-0.5">($${p.priceUsd.toFixed(2)})</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-50">
+                        <span class="text-[10px] font-bold text-slate-400">${p.category}</span>
+                        ${actionHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderProducts() {
+            // رسم أزرار التصنيفات
+            const chipsContainer = document.getElementById('category-chips');
+            const chips = [...CATEGORIES, { id: 'bonus', name: 'عروض البونص 🔥' }];
+            chipsContainer.innerHTML = chips.map(cat => {
+                const active = currentCategory === cat.id;
+                return `
+                    <button onclick="currentCategory='${cat.id}'; renderProducts();" 
+                            class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 ${active ? 'bg-medical-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
+                        ${cat.name}
+                    </button>
+                `;
+            }).join('');
+
+            // تصفية المنتجات حسب البحث والتصنيف
+            const query = (document.getElementById('product-search')?.value || '').trim().toLowerCase();
+            const filtered = PRODUCTS.filter(p => {
+                const matchesCat = currentCategory === 'الكل' 
+                    || (currentCategory === 'bonus' ? p.bonusBuy > 0 : p.category === currentCategory);
+                const matchesQuery = !query 
+                    || p.name.toLowerCase().includes(query) 
+                    || p.scientific.toLowerCase().includes(query) 
+                    || p.company.toLowerCase().includes(query);
+                return matchesCat && matchesQuery;
+            });
+
+            document.getElementById('products-count').textContent = `عرض ${filtered.length} صنف دوائي`;
+            document.getElementById('reset-filter-btn').classList.toggle('hidden', currentCategory === 'الكل' && !query);
+
+            const listEl = document.getElementById('products-list');
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-slate-100">
+                        <i class="fa-solid fa-magnifying-glass text-3xl text-slate-300 mb-2"></i>
+                        <p class="text-sm font-bold text-slate-600">لم يتم العثور على أدوية مطابقة</p>
+                        <p class="text-xs text-slate-400 mt-1">جرب البحث بكلمة أخرى أو اختر تصنيفاً مختلفاً</p>
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = filtered.map(p => buildProductCard(p)).join('');
+            }
+        }
+
+        // ============================================================
+        // 6. إدارة السلة وحساب البونص
+        // ============================================================
+        function addToCart(productId) {
+            const p = PRODUCTS.find(item => item.id === productId);
+            if (!p || p.stock === 'غير متوفر') return;
+            cart[productId] = (cart[productId] || 0) + 1;
+            updateCartBadge();
+            renderHome();
+            if (!document.getElementById('view-products').classList.contains('hidden')) renderProducts();
+            showToast(`تمت إضافة "${p.name}" إلى السلة`, 'success');
+        }
+
+        function updateQty(productId, delta) {
+            if (!cart[productId]) return;
+            cart[productId] += delta;
+            if (cart[productId] <= 0) {
+                delete cart[productId];
+            }
+            updateCartBadge();
+            renderHome();
+            if (!document.getElementById('view-products').classList.contains('hidden')) renderProducts();
+            if (!document.getElementById('view-cart').classList.contains('hidden')) renderCart();
+        }
+
+        function clearCart() {
+            if (Object.keys(cart).length === 0) return;
+            cart = {};
+            updateCartBadge();
+            renderHome();
+            renderCart();
+            showToast('تم إفراغ سلة المشتريات', 'info');
+        }
+
+        function calculateBonus(product, qty) {
+            if (!product.bonusBuy || product.bonusBuy <= 0) return 0;
+            return Math.floor(qty / product.bonusBuy) * product.bonusFree;
+        }
+
+        function updateCartBadge() {
+            const totalItems = Object.values(cart).reduce((a, b) => a + b, 0);
+            const badge = document.getElementById('cart-badge');
+            if (totalItems > 0) {
+                badge.textContent = totalItems;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const summary = document.getElementById('cart-summary');
+            const clearBtn = document.getElementById('clear-cart-btn');
+            const ids = Object.keys(cart);
+
+            if (ids.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-10 text-center border border-slate-100 space-y-3">
+                        <div class="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mx-auto text-slate-300 text-2xl">
+                            <i class="fa-solid fa-cart-shopping"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-extrabold text-slate-700">سلة المشتريات فارغة</p>
+                            <p class="text-xs text-slate-400 mt-1">أضف الأدوية المطلوبة لصيدليتك للاستفادة من عروض البونص</p>
+                        </div>
+                        <button onclick="navigateTo('products')" class="bg-medical-600 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-sm">
+                            تصفح المنتجات الآن
+                        </button>
+                    </div>
+                `;
+                summary.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+                return;
+            }
+
+            clearBtn.classList.remove('hidden');
+            summary.classList.remove('hidden');
+
+            let totalQty = 0;
+            let totalBonus = 0;
+            let subtotal = 0;
+
+            container.innerHTML = ids.map(id => {
+                const p = PRODUCTS.find(x => x.id === Number(id));
+                const qty = cart[id];
+                const bonus = calculateBonus(p, qty);
+                const lineTotal = qty * getProductPrice(p);
+
+                totalQty += qty;
+                totalBonus += bonus;
+                subtotal += lineTotal;
+
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-extrabold text-slate-800">${p.name}</h4>
+                                <p class="text-[11px] text-slate-400">${p.company}</p>
+                            </div>
+                            <span class="text-sm font-extrabold text-medical-700">${formatSYP(lineTotal)}</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-50">
+                            <div>
+                                ${bonus > 0 
+                                    ? `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full"><i class="fa-solid fa-gift ml-1"></i>+${bonus} عبوة بونص مجاناً</span>` 
+                                    : (p.bonusBuy > 0 ? `<span class="text-[10px] text-slate-400">بونص عند طلب ${p.bonusBuy} عبوات</span>` : '')}
+                            </div>
+                            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-1">
+                                <button onclick="updateQty(${p.id}, -1)" class="w-7 h-7 rounded-lg bg-white text-slate-700 font-bold shadow-sm flex items-center justify-center">-</button>
+                                <span class="text-xs font-extrabold w-6 text-center">${qty}</span>
+                                <button onclick="updateQty(${p.id}, 1)" class="w-7 h-7 rounded-lg bg-medical-600 text-white font-bold shadow-sm flex items-center justify-center">+</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const delivery = subtotal >= 500000 ? 0 : 25000;
+            const total = subtotal + delivery;
+
+            document.getElementById('summary-items-count').textContent = `${totalQty} عبوة`;
+            document.getElementById('summary-bonus-count').textContent = `${totalBonus} عبوة مجاناً`;
+            document.getElementById('summary-subtotal').textContent = formatSYP(subtotal);
+            document.getElementById('summary-delivery').textContent = delivery === 0 ? 'مجاني' : formatSYP(delivery);
+            document.getElementById('summary-total').textContent = formatSYP(total);
+        }
+
+        function submitOrder() {
+            const ids = Object.keys(cart);
+            if (ids.length === 0) return;
+
+            let subtotal = 0;
+            let totalBonus = 0;
+            const orderItems = ids.map(id => {
+                const p = PRODUCTS.find(x => x.id === Number(id));
+                const qty = cart[id];
+                const bonus = calculateBonus(p, qty);
+                const price = getProductPrice(p);
+                subtotal += qty * price;
+                totalBonus += bonus;
+                return { name: p.name, qty, bonus, price };
+            });
+
+            const delivery = subtotal >= 500000 ? 0 : 25000;
+            const notes = document.getElementById('order-notes').value.trim();
+            const shipDate = document.getElementById('shipping-date').value || 'أقرب رحلة';
+            const shipGov = document.getElementById('shipping-governorate').value;
+            const shippingInfo = shippingType === 'city'
+                ? `توصيل ضمن مدينة الحسكة (موعد: ${shipDate})`
+                : `شحن إلى محافظة ${shipGov} (موعد: ${shipDate})`;
+            const now = new Date();
+            const newOrder = {
+                id: 'INV-' + Math.floor(1045 + Math.random() * 900),
+                date: `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} | ${now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`,
+                status: 'قيد التجهيز',
+                statusColor: 'bg-amber-100 text-amber-700',
+                total: subtotal + delivery,
+                bonusItems: totalBonus,
+                shippingInfo,
+                notes,
+                items: orderItems
+            };
+
+            orders.unshift(newOrder);
+            cart = {};
+            document.getElementById('order-notes').value = '';
+            document.getElementById('shipping-date').value = '';
+            setShippingType('city');
+            updateCartBadge();
+            renderHome();
+            navigateTo('orders');
+            showToast(`تم إرسال الطلب ${newOrder.id} بنجاح!`, 'success');
+        }
+
+        // ============================================================
+        // 7. قسم الطلبات وتفاصيل الفاتورة
+        // ============================================================
+        function renderOrders() {
+            document.getElementById('orders-count-badge').textContent = `${orders.length} طلبات`;
+            const list = document.getElementById('orders-list');
+
+            list.innerHTML = orders.map((order, idx) => `
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <h4 class="text-sm font-extrabold text-slate-900">فاتورة رقم #${order.id}</h4>
+                            <p class="text-[11px] text-slate-400 mt-0.5"><i class="fa-regular fa-clock ml-1"></i>${order.date}</p>
+                        </div>
+                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${order.statusColor}">${order.status}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl p-2.5">
+                        <span class="text-slate-600">${order.items.length} أصناف ${order.bonusItems > 0 ? `<span class="text-emerald-600 font-bold">(${order.bonusItems} بونص)</span>` : ''}</span>
+                        <span class="font-extrabold text-medical-700 text-sm">${formatSYP(order.total)}</span>
+                    </div>
+                    <button onclick="openInvoiceModal(${idx})" class="w-full border border-medical-200 text-medical-700 hover:bg-medical-50 text-xs font-bold py-2 rounded-xl transition-colors">
+                        <i class="fa-solid fa-file-invoice ml-1"></i> عرض تفاصيل الفاتورة
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function openInvoiceModal(index) {
+            const order = orders[index];
+            document.getElementById('modal-order-id').textContent = `تفاصيل الفاتورة #${order.id}`;
+            document.getElementById('modal-order-date').textContent = `${order.date} • الحالة: ${order.status}`;
+            
+            const body = document.getElementById('modal-invoice-body');
+            body.innerHTML = `
+                <div class="divide-y divide-slate-100 border border-slate-100 rounded-2xl overflow-hidden">
+                    ${order.items.map(it => `
+                        <div class="p-3 flex items-center justify-between text-xs bg-slate-50/50">
+                            <div>
+                                <p class="font-bold text-slate-800">${it.name}</p>
+                                <p class="text-[11px] text-slate-500">الكمية: ${it.qty} ${it.bonus > 0 ? `<span class="text-emerald-600 font-bold">+ ${it.bonus} بونص</span>` : ''}</p>
+                            </div>
+                            <span class="font-extrabold text-slate-800">${formatSYP(it.qty * it.price)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                ${order.shippingInfo ? `<div class="bg-sky-50 border border-sky-100 rounded-xl p-3 text-xs text-sky-800 flex items-center gap-2"><i class="fa-solid fa-truck-fast text-sky-600"></i><b>${order.shippingInfo}</b></div>` : ''}
+                ${order.notes ? `<div class="bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-800"><b>ملاحظاتك:</b> ${order.notes}</div>` : ''}
+                <div class="flex justify-between items-center pt-2 px-1">
+                    <span class="text-sm font-bold text-slate-600">الإجمالي النهائي</span>
+                    <span class="text-lg font-extrabold text-medical-700">${formatSYP(order.total)}</span>
+                </div>
+            `;
+            document.getElementById('invoice-modal').classList.remove('hidden');
+        }
+
+        function closeInvoiceModal() {
+            document.getElementById('invoice-modal').classList.add('hidden');
+        }
+
+        // ============================================================
+        // 8. النوافذ المساعدة والإشعارات
+        // ============================================================
+        function toggleNotifications() {
+            document.getElementById('notifications-modal').classList.toggle('hidden');
+        }
+
+        let toastTimer = null;
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').textContent = msg;
+
+            if (type === 'success') {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+            } else {
+                icon.className = 'fa-solid fa-circle-info text-sky-400 text-base';
+            }
+
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2800);
+        }
+
+        // تشغيل التطبيق عند التحميل
+        window.onload = function() {
+            renderHome();
+            renderProducts();
+            renderOrders();
+            updateCartBadge();
+        };
+    </script>
+</body>
+</html>
